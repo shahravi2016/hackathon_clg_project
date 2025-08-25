@@ -236,7 +236,7 @@ export default function Index() {
     const semesterData: SemesterData = {
       id: Date.now().toString(),
       date: new Date().toLocaleDateString(),
-      semester: state.profile.semester || 'Current',
+      semester: `Semester ${state.currentSemesterNumber}`,
       subjects: [...state.subjects],
       totalCredits: stats.totalCredits,
       cgpa: stats.cgpa,
@@ -245,7 +245,12 @@ export default function Index() {
 
     setState(prev => ({
       ...prev,
-      history: [semesterData, ...prev.history],
+      history: [semesterData, ...prev.history].sort((a, b) => {
+        // Sort by semester number for better organization
+        const semA = parseInt(a.semester.split(' ')[1]) || 0;
+        const semB = parseInt(b.semester.split(' ')[1]) || 0;
+        return semA - semB;
+      }),
     }));
   };
 
