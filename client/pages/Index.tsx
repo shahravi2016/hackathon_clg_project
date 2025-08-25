@@ -151,7 +151,7 @@ export default function Index() {
     currentView: "dashboard",
     profile: {
       name: "",
-      rollNumber: "",
+      rollNumber: "", 
       enrollment: "",
       class: "",
       semester: "",
@@ -164,6 +164,8 @@ export default function Index() {
     history: [],
     calculationProgress: 0,
     isCalculating: false,
+    showNextSemesterSuggestion: false,
+    lastCompletedSemester: null,
   });
 
   // Load data from localStorage on mount
@@ -659,7 +661,7 @@ export default function Index() {
               <h4 className="font-medium mb-3 text-sm text-muted-foreground">
                 Quick Semester Setup
               </h4>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+              <div className="flex gap-2">
                 {Array.from({ length: 8 }, (_, i) => {
                   const semesterNum = i + 1;
                   const isCompleted = state.history.some(
@@ -948,7 +950,7 @@ export default function Index() {
               className="w-full"
             >
               Setup Semester {state.currentSemesterNumber} (
-              {document.getElementById("subject-count")?.value || "0"} subjects)
+              {(document.getElementById("subject-count") as HTMLInputElement | null)?.value || "0"} subjects)
             </Button>
           </CardContent>
         </Card>
@@ -1861,104 +1863,104 @@ export default function Index() {
 
   return (
     <SidebarProvider>
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 flex">
-        <Sidebar>
-          <SidebarHeader className="border-b border-sidebar-border">
-            <div className="flex items-center gap-2 px-2 py-2">
-              <School className="h-8 w-8 text-indigo-600" />
-              <div>
-                <h1 className="text-lg font-bold">Grade Pro</h1>
-                <p className="text-xs text-muted-foreground">
-                  Semester Grade System
-                </p>
-              </div>
-            </div>
-          </SidebarHeader>
-
-          <SidebarContent>
-            <SidebarGroup>
-              <SidebarGroupLabel>Navigation</SidebarGroupLabel>
-              <SidebarGroupContent>
-                <SidebarMenu>
-                  {sidebarItems.map((item) => (
-                    <SidebarMenuItem key={item.view}>
-                      <SidebarMenuButton
-                        isActive={item.isActive}
-                        onClick={() =>
-                          !item.disabled &&
-                          setState((prev) => ({
-                            ...prev,
-                            currentView: item.view,
-                          }))
-                        }
-                        className={
-                          item.disabled ? "opacity-50 cursor-not-allowed" : ""
-                        }
-                      >
-                        <item.icon className="h-4 w-4" />
-                        <span>{item.title}</span>
-                        {item.badge && (
-                          <span className="ml-auto bg-indigo-100 text-indigo-800 text-xs px-2 py-1 rounded-full">
-                            {item.badge}
-                          </span>
-                        )}
-                        {item.disabled && (
-                          <AlertCircle className="h-3 w-3 ml-auto text-yellow-500" />
-                        )}
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  ))}
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
-          </SidebarContent>
-
-          <SidebarFooter className="border-t border-sidebar-border">
-            <div className="p-2 text-xs text-muted-foreground">
-              <div className="flex items-center gap-2 mb-1">
-                <User className="h-3 w-3" />
-                <span className="truncate">
-                  {state.profile.name || "Student"}
-                </span>
-              </div>
-              {state.profile.rollNumber && (
-                <div className="flex items-center gap-2">
-                  <BookOpen className="h-3 w-3" />
-                  <span className="truncate">
-                    Roll: {state.profile.rollNumber}
-                  </span>
-                </div>
-              )}
-            </div>
-          </SidebarFooter>
-          <SidebarRail />
-        </Sidebar>
-
-        <div className="flex-1 flex flex-col min-h-screen">
-          <header className="flex h-16 shrink-0 items-center gap-2 border-b bg-white/80 backdrop-blur-sm px-4">
-            <SidebarTrigger className="-ml-1" />
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-semibold">
-                {state.currentView === "dashboard" && "Academic Dashboard"}
-                {state.currentView === "setup" && "Subject Setup"}
-                {state.currentView === "assessment" && "Assessment Entry"}
-                {state.currentView === "results" && "Semester Results"}
-                {state.currentView === "history" && "Academic History"}
-                {state.currentView === "profile" && "Student Profile"}
-              </h1>
-            </div>
-          </header>
-
-          <main className="flex-1 p-6 overflow-auto">
-            {state.currentView === "dashboard" && renderDashboard()}
-            {state.currentView === "setup" && renderSetup()}
-            {state.currentView === "assessment" && renderAssessment()}
-            {state.currentView === "results" && renderResults()}
-            {state.currentView === "history" && renderHistory()}
-            {state.currentView === "profile" && renderProfile()}
-          </main>
-        </div>
-      </div>
-    </SidebarProvider>
-  );
-}
+      <div className="min-h-screen w-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 flex">
+         <Sidebar>
+           <SidebarHeader className="border-b border-sidebar-border">
+             <div className="flex items-center gap-2 px-2 py-2">
+               <School className="h-8 w-8 text-indigo-600" />
+               <div>
+                 <h1 className="text-lg font-bold">Grade Pro</h1>
+                 <p className="text-xs text-muted-foreground">
+                   Semester Grade System
+                 </p>
+               </div>
+             </div>
+           </SidebarHeader>
+ 
+           <SidebarContent>
+             <SidebarGroup>
+               <SidebarGroupLabel>Navigation</SidebarGroupLabel>
+               <SidebarGroupContent>
+                 <SidebarMenu>
+                   {sidebarItems.map((item) => (
+                     <SidebarMenuItem key={item.view}>
+                       <SidebarMenuButton
+                         isActive={item.isActive}
+                         onClick={() =>
+                           !item.disabled &&
+                           setState((prev) => ({
+                             ...prev,
+                             currentView: item.view,
+                           }))
+                         }
+                         className={
+                           item.disabled ? "opacity-50 cursor-not-allowed" : ""
+                         }
+                       >
+                         <item.icon className="h-4 w-4" />
+                         <span>{item.title}</span>
+                         {item.badge && (
+                           <span className="ml-auto bg-indigo-100 text-indigo-800 text-xs px-2 py-1 rounded-full">
+                             {item.badge}
+                           </span>
+                         )}
+                         {item.disabled && (
+                           <AlertCircle className="h-3 w-3 ml-auto text-yellow-500" />
+                         )}
+                       </SidebarMenuButton>
+                     </SidebarMenuItem>
+                   ))}
+                 </SidebarMenu>
+               </SidebarGroupContent>
+             </SidebarGroup>
+           </SidebarContent>
+ 
+           <SidebarFooter className="border-t border-sidebar-border">
+             <div className="p-2 text-xs text-muted-foreground">
+               <div className="flex items-center gap-2 mb-1">
+                 <User className="h-3 w-3" />
+                 <span className="truncate">
+                   {state.profile.name || "Student"}
+                 </span>
+               </div>
+               {state.profile.rollNumber && (
+                 <div className="flex items-center gap-2">
+                   <BookOpen className="h-3 w-3" />
+                   <span className="truncate">
+                     Roll: {state.profile.rollNumber}
+                   </span>
+                 </div>
+               )}
+             </div>
+           </SidebarFooter>
+           <SidebarRail />
+         </Sidebar>
+ 
+        <div className="flex-1 min-w-0 w-full flex flex-col min-h-screen">
+           <header className="flex h-16 shrink-0 items-center gap-2 border-b bg-white/80 backdrop-blur-sm px-4">
+             <SidebarTrigger className="-ml-1" />
+             <div className="flex items-center gap-2">
+               <h1 className="text-xl font-semibold">
+                 {state.currentView === "dashboard" && "Academic Dashboard"}
+                 {state.currentView === "setup" && "Subject Setup"}
+                 {state.currentView === "assessment" && "Assessment Entry"}
+                 {state.currentView === "results" && "Semester Results"}
+                 {state.currentView === "history" && "Academic History"}
+                 {state.currentView === "profile" && "Student Profile"}
+               </h1>
+             </div>
+           </header>
+ 
+          <main className="flex-1 min-w-0 w-full p-6 lg:p-8 overflow-auto">
+             {state.currentView === "dashboard" && renderDashboard()}
+             {state.currentView === "setup" && renderSetup()}
+             {state.currentView === "assessment" && renderAssessment()}
+             {state.currentView === "results" && renderResults()}
+             {state.currentView === "history" && renderHistory()}
+             {state.currentView === "profile" && renderProfile()}
+           </main>
+         </div>
+       </div>
+     </SidebarProvider>
+   );
+ }

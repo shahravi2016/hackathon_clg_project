@@ -1,4 +1,4 @@
-import * as React from "react";
+import React, { useState, useMemo } from "react";
 import { Check, ChevronsUpDown } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -17,75 +17,56 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 
-export interface ComboboxOption {
-  value: string;
-  label: string;
-}
+export type ComboboxOption = { value: string; label: string };
 
-interface ComboboxProps {
+export const Combobox: React.FC<{
   options: ComboboxOption[];
   value?: string;
-  onValueChange?: (value: string) => void;
+  onValueChange?: (v: string) => void;
   placeholder?: string;
-  emptyText?: string;
   searchPlaceholder?: string;
+  emptyText?: string;
   className?: string;
-}
-
-export function Combobox({
+}> = ({
   options,
   value,
   onValueChange,
   placeholder = "Select option...",
-  emptyText = "No option found.",
-  searchPlaceholder = "Search...",
-  className,
-}: ComboboxProps) {
-  const [open, setOpen] = React.useState(false);
-
-  const selectedOption = options.find((option) => option.value === value);
+  searchPlaceholder,
+  emptyText = "No options",
+  className = "",
+}) => {
+  const [query, setQuery] = useState("");
+  const filtered = useMemo(
+    () => options.filter((o) => o.label.toLowerCase().includes(query.toLowerCase())),
+    [options, query],
+  );
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          role="combobox"
-          aria-expanded={open}
-          className={cn("w-full justify-between", className)}
-        >
-          {selectedOption ? selectedOption.label : placeholder}
-          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-full p-0" align="start">
-        <Command>
-          <CommandInput placeholder={searchPlaceholder} />
-          <CommandList>
-            <CommandEmpty>{emptyText}</CommandEmpty>
-            <CommandGroup>
-              {options.map((option) => (
-                <CommandItem
-                  key={option.value}
-                  value={option.value}
-                  onSelect={(currentValue) => {
-                    onValueChange?.(currentValue === value ? "" : currentValue);
-                    setOpen(false);
-                  }}
-                >
-                  <Check
-                    className={cn(
-                      "mr-2 h-4 w-4",
-                      value === option.value ? "opacity-100" : "opacity-0",
-                    )}
-                  />
-                  {option.label}
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
+    <div className={`w-full ${className}`}>
+      <input
+        className="w-full border rounded px-2 py-1"
+        placeholder={searchPlaceholder || placeholder || "Search..."}
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+      />
+      <div className="mt-1 max-h-40 overflow-auto border rounded bg-white w-full">
+        {filtered.length === 0 ? (
+          <div className="p-2 text-sm text-gray-500">{emptyText}</div>
+        ) : (
+          filtered.map((opt) => (
+            <div
+              key={opt.value}
+              className={`px-3 py-2 cursor-pointer hover:bg-gray-100 ${value === opt.value ? "bg-indigo-50" : ""}`}
+              onClick={() => onValueChange && onValueChange(opt.value)}
+            >
+              {opt.label}
+            </div>
+          ))
+        )}
+      </div>
+    </div>
   );
-}
+};
+
+export default Combobox;
