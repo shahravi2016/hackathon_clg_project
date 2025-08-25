@@ -1082,44 +1082,146 @@ export default function Index() {
           </p>
         </Card>
       ) : (
-        <div className="grid gap-4">
-          {state.history.map((entry) => (
-            <Card key={entry.id} className="shadow-lg">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between mb-4">
-                  <div className="flex items-center gap-3">
-                    <div className="bg-indigo-100 p-2 rounded-lg">
-                      <Calendar className="h-5 w-5 text-indigo-600" />
-                    </div>
-                    <div>
-                      <h3 className="font-semibold">{entry.semester}</h3>
-                      <p className="text-sm text-muted-foreground">{entry.date}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-4">
-                    <div className="text-right">
-                      <p className="text-2xl font-bold text-indigo-600">{entry.cgpa.toFixed(2)}</p>
-                      <p className="text-sm text-muted-foreground">{entry.totalCredits} credits • {entry.percentage.toFixed(1)}%</p>
-                    </div>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setState(prev => ({
-                        ...prev,
-                        history: prev.history.filter(h => h.id !== entry.id)
-                      }))}
-                      className="text-red-600 hover:text-red-700"
+        <div className="space-y-6">
+          {/* Semester Timeline */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Academic Timeline</CardTitle>
+              <CardDescription>Your semester progression at a glance</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                {Array.from({ length: 8 }, (_, i) => {
+                  const semesterNum = i + 1;
+                  const semesterData = state.history.find(h => h.semester === `Semester ${semesterNum}`);
+
+                  return (
+                    <div
+                      key={semesterNum}
+                      className={`p-4 rounded-lg border-2 ${
+                        semesterData
+                          ? 'bg-gradient-to-br from-green-50 to-emerald-50 border-green-200'
+                          : 'bg-gray-50 border-gray-200 border-dashed'
+                      }`}
                     >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
+                      <div className="flex items-center justify-between mb-2">
+                        <span className={`text-sm font-medium ${
+                          semesterData ? 'text-green-700' : 'text-gray-400'
+                        }`}>
+                          Semester {semesterNum}
+                        </span>
+                        {semesterData ? (
+                          <CheckCircle className="h-4 w-4 text-green-500" />
+                        ) : (
+                          <div className="h-4 w-4 rounded-full border-2 border-gray-300"></div>
+                        )}
+                      </div>
+                      {semesterData ? (
+                        <div className="space-y-1">
+                          <p className="text-lg font-bold text-green-900">{semesterData.cgpa.toFixed(2)}</p>
+                          <p className="text-sm text-green-600">{semesterData.percentage.toFixed(1)}%</p>
+                          <p className="text-xs text-green-500">{semesterData.totalCredits} credits</p>
+                        </div>
+                      ) : (
+                        <div className="space-y-1">
+                          <p className="text-sm text-gray-400">Not completed</p>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="text-xs h-6 w-full"
+                            onClick={() => setState(prev => ({
+                              ...prev,
+                              currentSemesterNumber: semesterNum,
+                              currentView: 'setup'
+                            }))}
+                          >
+                            Setup
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Detailed Semester Records */}
+          <div className="grid gap-4">
+            {state.history
+              .sort((a, b) => {
+                const semA = parseInt(a.semester.split(' ')[1]) || 0;
+                const semB = parseInt(b.semester.split(' ')[1]) || 0;
+                return semA - semB;
+              })
+              .map((entry, index) => (
+              <Card key={entry.id} className="shadow-lg">
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center gap-3">
+                      <div className="bg-indigo-100 p-2 rounded-lg">
+                        <Calendar className="h-5 w-5 text-indigo-600" />
+                      </div>
+                      <div>
+                        <h3 className="font-semibold flex items-center gap-2">
+                          {entry.semester}
+                          <span className="text-xs bg-indigo-100 text-indigo-800 px-2 py-1 rounded-full">
+                            #{index + 1}
+                          </span>
+                        </h3>
+                        <p className="text-sm text-muted-foreground">Completed on {entry.date}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-4">
+                      <div className="text-right">
+                        <p className="text-2xl font-bold text-indigo-600">{entry.cgpa.toFixed(2)} CGPA</p>
+                        <p className="text-sm text-muted-foreground">{entry.totalCredits} credits • {entry.percentage.toFixed(1)}%</p>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setState(prev => ({
+                          ...prev,
+                          history: prev.history.filter(h => h.id !== entry.id)
+                        }))}
+                        className="text-red-600 hover:text-red-700"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
                   </div>
-                </div>
-                <div className="text-sm text-muted-foreground">
-                  <strong>Subjects:</strong> {entry.subjects.map(s => `${s.name} (${s.grade})`).join(', ')}
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+
+                  {/* Subject breakdown */}
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2">
+                      <BookOpen className="h-4 w-4 text-gray-500" />
+                      <span className="text-sm font-medium">Subject Performance:</span>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+                      {entry.subjects.map((subject, idx) => (
+                        <div key={idx} className="flex items-center justify-between p-2 bg-gray-50 rounded text-sm">
+                          <span className="truncate">{subject.name}</span>
+                          <div className="flex items-center gap-1 ml-2">
+                            <span className={`px-1.5 py-0.5 rounded text-xs font-medium ${
+                              subject.grade === 'A+' || subject.grade === 'A'
+                                ? 'bg-green-100 text-green-800'
+                                : subject.grade === 'B+' || subject.grade === 'B'
+                                ? 'bg-blue-100 text-blue-800'
+                                : subject.grade === 'C+' || subject.grade === 'C'
+                                ? 'bg-yellow-100 text-yellow-800'
+                                : 'bg-red-100 text-red-800'
+                            }`}>
+                              {subject.grade}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
         </div>
       )}
     </div>
