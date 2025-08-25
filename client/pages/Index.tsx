@@ -75,6 +75,8 @@ interface AppState {
   history: SemesterData[];
   calculationProgress: number;
   isCalculating: boolean;
+  showNextSemesterSuggestion: boolean;
+  lastCompletedSemester: number | null;
 }
 
 // Assessment weightage: Unit Test 1 (20%), Unit Test 2 (20%), Final Exam (60%)
