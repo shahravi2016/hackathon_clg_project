@@ -1026,15 +1026,42 @@ export default function Index() {
 
             <div className="space-y-2">
               <Label htmlFor="class">Class/Course</Label>
-              <Input
-                id="class"
-                placeholder="e.g., B.Tech CSE"
+              <Select
                 value={state.profile.class}
-                onChange={(e) => setState(prev => ({
+                onValueChange={(value) => setState(prev => ({
                   ...prev,
-                  profile: { ...prev.profile, class: e.target.value }
+                  profile: { ...prev.profile, class: value }
                 }))}
-              />
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select your course" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="B.Tech Computer Science">B.Tech Computer Science</SelectItem>
+                  <SelectItem value="B.Tech Information Technology">B.Tech Information Technology</SelectItem>
+                  <SelectItem value="B.Tech Electronics & Communication">B.Tech Electronics & Communication</SelectItem>
+                  <SelectItem value="B.Tech Mechanical Engineering">B.Tech Mechanical Engineering</SelectItem>
+                  <SelectItem value="B.Tech Civil Engineering">B.Tech Civil Engineering</SelectItem>
+                  <SelectItem value="B.Tech Electrical Engineering">B.Tech Electrical Engineering</SelectItem>
+                  <SelectItem value="B.Tech Chemical Engineering">B.Tech Chemical Engineering</SelectItem>
+                  <SelectItem value="B.Tech Aerospace Engineering">B.Tech Aerospace Engineering</SelectItem>
+                  <SelectItem value="B.Sc Computer Science">B.Sc Computer Science</SelectItem>
+                  <SelectItem value="B.Sc Information Technology">B.Sc Information Technology</SelectItem>
+                  <SelectItem value="B.Sc Mathematics">B.Sc Mathematics</SelectItem>
+                  <SelectItem value="B.Sc Physics">B.Sc Physics</SelectItem>
+                  <SelectItem value="B.Sc Chemistry">B.Sc Chemistry</SelectItem>
+                  <SelectItem value="B.Com General">B.Com General</SelectItem>
+                  <SelectItem value="B.Com Honours">B.Com Honours</SelectItem>
+                  <SelectItem value="BBA">BBA (Bachelor of Business Administration)</SelectItem>
+                  <SelectItem value="BCA">BCA (Bachelor of Computer Applications)</SelectItem>
+                  <SelectItem value="M.Tech Computer Science">M.Tech Computer Science</SelectItem>
+                  <SelectItem value="M.Tech Information Technology">M.Tech Information Technology</SelectItem>
+                  <SelectItem value="MBA">MBA (Master of Business Administration)</SelectItem>
+                  <SelectItem value="MCA">MCA (Master of Computer Applications)</SelectItem>
+                  <SelectItem value="M.Sc Computer Science">M.Sc Computer Science</SelectItem>
+                  <SelectItem value="Other">Other</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
 
             <div className="space-y-2">
