@@ -110,6 +110,7 @@ export default function Index() {
     totalSubjects: 0,
     subjects: [],
     currentStep: 'subjects',
+    currentSemesterNumber: 1,
     history: [],
     calculationProgress: 0,
     isCalculating: false,
