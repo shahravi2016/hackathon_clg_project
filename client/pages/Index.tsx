@@ -670,7 +670,7 @@ export default function Index() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold">Assessment Marks</h2>
+          <h2 className="text-2xl font-bold">Semester {state.currentSemesterNumber} - Assessment Marks</h2>
           <p className="text-muted-foreground">Enter marks for Unit Tests and Final Exam</p>
         </div>
         <Button onClick={calculateSemesterResults} disabled={state.subjects.some(s => 
