@@ -243,14 +243,31 @@ export default function Index() {
       percentage: stats.averagePercentage,
     };
 
+    const updatedHistory = [semesterData, ...state.history].sort((a, b) => {
+      // Sort by semester number for better organization
+      const semA = parseInt(a.semester.split(' ')[1]) || 0;
+      const semB = parseInt(b.semester.split(' ')[1]) || 0;
+      return semA - semB;
+    });
+
+    // Find the next available semester after saving
+    const nextSemester = getNextAvailableSemester();
+    const isLastSemester = state.currentSemesterNumber >= 8;
+
     setState(prev => ({
       ...prev,
-      history: [semesterData, ...prev.history].sort((a, b) => {
-        // Sort by semester number for better organization
-        const semA = parseInt(a.semester.split(' ')[1]) || 0;
-        const semB = parseInt(b.semester.split(' ')[1]) || 0;
-        return semA - semB;
-      }),
+      history: updatedHistory,
+      // Auto-increment to next semester if not the last one
+      currentSemesterNumber: isLastSemester ? 8 : nextSemester + 1,
+      // Update profile to reflect the next semester
+      profile: {
+        ...prev.profile,
+        semester: isLastSemester ? 'Completed All Semesters' : `Semester ${nextSemester + 1}`
+      },
+      // Reset subjects for new semester setup
+      subjects: [],
+      totalSubjects: 0,
+      currentStep: 'subjects',
     }));
   };
 
