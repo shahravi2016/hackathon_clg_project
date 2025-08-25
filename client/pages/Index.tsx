@@ -610,9 +610,9 @@ export default function Index() {
       ) : (
         <Card>
           <CardHeader>
-            <CardTitle>Subject Configuration ({state.totalSubjects} subjects)</CardTitle>
+            <CardTitle>Semester {state.currentSemesterNumber} - Subject Configuration ({state.totalSubjects} subjects)</CardTitle>
             <CardDescription>
-              Enter subject names and credit hours
+              Enter subject names and credit hours for Semester {state.currentSemesterNumber}
             </CardDescription>
           </CardHeader>
           <CardContent>
