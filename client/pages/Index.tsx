@@ -630,7 +630,7 @@ export default function Index() {
 
   return (
     <SidebarProvider>
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 flex">
         <Sidebar>
           <SidebarHeader className="border-b border-sidebar-border">
             <div className="flex items-center gap-2 px-2 py-2">
@@ -685,7 +685,7 @@ export default function Index() {
           <SidebarRail />
         </Sidebar>
 
-        <SidebarInset className="md:ml-0">
+        <div className="flex-1 flex flex-col min-h-screen">
           <header className="flex h-16 shrink-0 items-center gap-2 border-b bg-white/80 backdrop-blur-sm px-4">
             <SidebarTrigger className="-ml-1" />
             <div className="flex items-center gap-2">
@@ -697,12 +697,12 @@ export default function Index() {
             </div>
           </header>
 
-          <main className="flex-1 p-6 min-h-[calc(100vh-4rem)]">
+          <main className="flex-1 p-6 overflow-auto">
             {state.currentView === 'calculator' && renderCalculatorView()}
             {state.currentView === 'history' && renderHistoryView()}
             {state.currentView === 'profile' && renderProfileView()}
           </main>
-        </SidebarInset>
+        </div>
       </div>
     </SidebarProvider>
   );
