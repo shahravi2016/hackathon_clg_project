@@ -1388,25 +1388,37 @@ export default function Index() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="semester">Semester</Label>
+              <Label htmlFor="semester">Current Semester</Label>
               <Select
-                value={state.profile.semester}
-                onValueChange={(value) => setState(prev => ({
-                  ...prev,
-                  profile: { ...prev.profile, semester: value }
-                }))}
+                value={state.profile.semester || `Semester ${state.currentSemesterNumber}`}
+                onValueChange={(value) => {
+                  const semesterNum = parseInt(value.split(' ')[1]);
+                  setState(prev => ({
+                    ...prev,
+                    profile: { ...prev.profile, semester: value },
+                    currentSemesterNumber: isNaN(semesterNum) ? prev.currentSemesterNumber : semesterNum
+                  }));
+                }}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Select semester" />
                 </SelectTrigger>
                 <SelectContent>
-                  {Array.from({ length: 8 }, (_, i) => (
-                    <SelectItem key={i + 1} value={`Semester ${i + 1}`}>
-                      Semester {i + 1}
-                    </SelectItem>
-                  ))}
+                  {Array.from({ length: 8 }, (_, i) => {
+                    const semesterNum = i + 1;
+                    const isCompleted = state.history.some(h => h.semester === `Semester ${semesterNum}`);
+                    return (
+                      <SelectItem key={semesterNum} value={`Semester ${semesterNum}`}>
+                        Semester {semesterNum} {isCompleted ? '(✓ Completed)' : ''}
+                      </SelectItem>
+                    );
+                  })}
+                  <SelectItem value="Completed All Semesters">Completed All Semesters</SelectItem>
                 </SelectContent>
               </Select>
+              <p className="text-xs text-muted-foreground">
+                This reflects the semester you're currently working on or planning to start next.
+              </p>
             </div>
 
             <div className="space-y-2">
