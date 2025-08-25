@@ -282,6 +282,7 @@ export default function Index() {
       subjects: [],
       currentStep: 'subjects',
       currentView: 'dashboard',
+      currentSemesterNumber: 1,
       calculationProgress: 0,
       isCalculating: false,
     }));
