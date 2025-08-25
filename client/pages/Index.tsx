@@ -444,46 +444,86 @@ export default function Index() {
             Quick Actions
           </CardTitle>
           <CardDescription>
-            Start your semester assessment or manage your academic data
+            Manage your semesters and academic data
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            <Button 
-              className="h-auto p-4 flex flex-col items-center gap-2"
-              onClick={() => setState(prev => ({ ...prev, currentView: 'setup' }))}
-            >
-              <Plus className="h-6 w-6" />
-              <div className="text-center">
-                <div className="font-medium">Setup New Semester</div>
-                <div className="text-xs opacity-80">Configure subjects and assessments</div>
-              </div>
-            </Button>
+          <div className="space-y-6">
+            {/* Main Actions */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <Button
+                className="h-auto p-4 flex flex-col items-center gap-2"
+                onClick={() => setState(prev => ({ ...prev, currentView: 'setup' }))}
+              >
+                <Plus className="h-6 w-6" />
+                <div className="text-center">
+                  <div className="font-medium">Setup New Semester</div>
+                  <div className="text-xs opacity-80">Configure subjects and assessments</div>
+                </div>
+              </Button>
 
-            <Button 
-              variant="outline"
-              className="h-auto p-4 flex flex-col items-center gap-2"
-              onClick={() => setState(prev => ({ ...prev, currentView: 'assessment' }))}
-              disabled={state.subjects.length === 0}
-            >
-              <ClipboardList className="h-6 w-6" />
-              <div className="text-center">
-                <div className="font-medium">Enter Marks</div>
-                <div className="text-xs opacity-80">Input assessment scores</div>
-              </div>
-            </Button>
+              <Button
+                variant="outline"
+                className="h-auto p-4 flex flex-col items-center gap-2"
+                onClick={() => setState(prev => ({ ...prev, currentView: 'assessment' }))}
+                disabled={state.subjects.length === 0}
+              >
+                <ClipboardList className="h-6 w-6" />
+                <div className="text-center">
+                  <div className="font-medium">Enter Marks</div>
+                  <div className="text-xs opacity-80">Input assessment scores</div>
+                </div>
+              </Button>
 
-            <Button 
-              variant="outline"
-              className="h-auto p-4 flex flex-col items-center gap-2"
-              onClick={() => setState(prev => ({ ...prev, currentView: 'history' }))}
-            >
-              <History className="h-6 w-6" />
-              <div className="text-center">
-                <div className="font-medium">View History</div>
-                <div className="text-xs opacity-80">Past semester records</div>
+              <Button
+                variant="outline"
+                className="h-auto p-4 flex flex-col items-center gap-2"
+                onClick={() => setState(prev => ({ ...prev, currentView: 'history' }))}
+              >
+                <History className="h-6 w-6" />
+                <div className="text-center">
+                  <div className="font-medium">View History</div>
+                  <div className="text-xs opacity-80">Past semester records</div>
+                </div>
+              </Button>
+            </div>
+
+            {/* Semester Quick Setup */}
+            <div>
+              <h4 className="font-medium mb-3 text-sm text-muted-foreground">Quick Semester Setup</h4>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+                {Array.from({ length: 8 }, (_, i) => {
+                  const semesterNum = i + 1;
+                  const isCompleted = state.history.some(h => h.semester === `Semester ${semesterNum}`);
+
+                  return (
+                    <Button
+                      key={semesterNum}
+                      variant={isCompleted ? "secondary" : "outline"}
+                      size="sm"
+                      className="relative"
+                      onClick={() => {
+                        setState(prev => ({
+                          ...prev,
+                          currentSemesterNumber: semesterNum,
+                          currentView: 'setup'
+                        }));
+                      }}
+                      disabled={isCompleted}
+                    >
+                      {isCompleted && <CheckCircle className="h-3 w-3 mr-1" />}
+                      Sem {semesterNum}
+                      {isCompleted && (
+                        <span className="absolute -top-1 -right-1 h-2 w-2 bg-green-500 rounded-full"></span>
+                      )}
+                    </Button>
+                  );
+                })}
               </div>
-            </Button>
+              <p className="text-xs text-muted-foreground mt-2">
+                Click on any semester to set up subjects and marks. Completed semesters are marked with ✓
+              </p>
+            </div>
           </div>
         </CardContent>
       </Card>
