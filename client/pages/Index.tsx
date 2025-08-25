@@ -14,7 +14,6 @@ import {
   SidebarGroupContent,
   SidebarGroupLabel,
   SidebarHeader,
-  SidebarInset,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -25,75 +24,90 @@ import {
 import { 
   Trash2, Plus, Calculator, RotateCcw, GraduationCap, User, BookOpen, 
   History, Trophy, TrendingDown, Save, FileText, Calendar, Target,
-  Award, BarChart3
+  Award, BarChart3, Download, Edit, Settings, Users, School,
+  ClipboardList, CheckCircle, AlertCircle, BookMarked
 } from "lucide-react";
+
+interface Assessment {
+  unitTest1: number;
+  unitTest2: number;
+  finalExam: number;
+}
 
 interface Subject {
   id: string;
   name: string;
   credits: number;
+  assessment: Assessment;
+  totalMarks: number;
+  percentage: number;
   grade: string;
   gradePoints: number;
 }
 
-interface UserProfile {
+interface StudentProfile {
   name: string;
+  rollNumber: string;
   enrollment: string;
+  class: string;
   semester: string;
+  session: string;
 }
 
-interface CGPAHistory {
+interface SemesterData {
   id: string;
   date: string;
   semester: string;
   subjects: Subject[];
-  cgpa: number;
   totalCredits: number;
+  cgpa: number;
+  percentage: number;
 }
 
 interface AppState {
-  currentView: 'calculator' | 'history' | 'profile';
-  profile: UserProfile;
+  currentView: 'dashboard' | 'setup' | 'assessment' | 'results' | 'history' | 'profile';
+  profile: StudentProfile;
+  totalSubjects: number;
   subjects: Subject[];
-  currentSubject: {
-    name: string;
-    credits: string;
-    grade: string;
-  };
-  history: CGPAHistory[];
+  currentStep: 'subjects' | 'assessments' | 'completed';
+  history: SemesterData[];
   calculationProgress: number;
   isCalculating: boolean;
 }
 
-const gradeMap: Record<string, number> = {
-  "A+": 4.0,
-  "A": 4.0,
-  "A-": 3.7,
-  "B+": 3.3,
-  "B": 3.0,
-  "B-": 2.7,
-  "C+": 2.3,
-  "C": 2.0,
-  "C-": 1.7,
-  "D+": 1.3,
-  "D": 1.0,
-  "F": 0.0,
+// Assessment weightage: Unit Test 1 (20%), Unit Test 2 (20%), Final Exam (60%)
+const assessmentWeights = {
+  unitTest1: 0.2,
+  unitTest2: 0.2,
+  finalExam: 0.6
+};
+
+// Grade mapping based on percentage
+const getGradeFromPercentage = (percentage: number): { grade: string; points: number } => {
+  if (percentage >= 90) return { grade: 'A+', points: 4.0 };
+  if (percentage >= 80) return { grade: 'A', points: 4.0 };
+  if (percentage >= 70) return { grade: 'B+', points: 3.3 };
+  if (percentage >= 60) return { grade: 'B', points: 3.0 };
+  if (percentage >= 50) return { grade: 'C+', points: 2.3 };
+  if (percentage >= 40) return { grade: 'C', points: 2.0 };
+  if (percentage >= 35) return { grade: 'D', points: 1.0 };
+  return { grade: 'F', points: 0.0 };
 };
 
 export default function Index() {
   const [state, setState] = useState<AppState>({
-    currentView: 'calculator',
+    currentView: 'dashboard',
     profile: {
       name: '',
+      rollNumber: '',
       enrollment: '',
+      class: '',
       semester: '',
+      session: '',
     },
+    totalSubjects: 0,
     subjects: [],
-    currentSubject: {
-      name: '',
-      credits: '',
-      grade: '',
-    },
+    currentStep: 'subjects',
     history: [],
     calculationProgress: 0,
     isCalculating: false,
@@ -101,7 +115,7 @@ export default function Index() {
 
   // Load data from localStorage on mount
   useEffect(() => {
-    const savedData = localStorage.getItem('cgpa-calculator-data');
+    const savedData = localStorage.getItem('semester-grade-system');
     if (savedData) {
       try {
         const parsed = JSON.parse(savedData);
@@ -114,34 +128,73 @@ export default function Index() {
 
   // Save data to localStorage whenever state changes
   useEffect(() => {
-    localStorage.setItem('cgpa-calculator-data', JSON.stringify({
+    localStorage.setItem('semester-grade-system', JSON.stringify({
       profile: state.profile,
       history: state.history,
     }));
   }, [state.profile, state.history]);
 
-  const addSubject = () => {
-    if (state.currentSubject.name.trim() && state.currentSubject.credits && state.currentSubject.grade) {
-      const newSubject: Subject = {
-        id: Date.now().toString(),
-        name: state.currentSubject.name.trim(),
-        credits: parseFloat(state.currentSubject.credits),
-        grade: state.currentSubject.grade,
-        gradePoints: gradeMap[state.currentSubject.grade],
-      };
-      
-      setState(prev => ({
-        ...prev,
-        subjects: [...prev.subjects, newSubject],
-        currentSubject: { name: '', credits: '', grade: '' },
-      }));
-      
-      // Trigger calculation animation
-      triggerCalculationAnimation();
-    }
+  const initializeSubjects = (count: number) => {
+    const subjects: Subject[] = Array.from({ length: count }, (_, index) => ({
+      id: `subject-${index + 1}`,
+      name: '',
+      credits: 3,
+      assessment: {
+        unitTest1: 0,
+        unitTest2: 0,
+        finalExam: 0,
+      },
+      totalMarks: 0,
+      percentage: 0,
+      grade: '',
+      gradePoints: 0,
+    }));
+
+    setState(prev => ({
+      ...prev,
+      totalSubjects: count,
+      subjects,
+      currentView: 'setup',
+      currentStep: 'subjects',
+    }));
   };
 
-  const triggerCalculationAnimation = () => {
+  const updateSubject = (index: number, field: string, value: any) => {
+    setState(prev => ({
+      ...prev,
+      subjects: prev.subjects.map((subject, i) => 
+        i === index ? { ...subject, [field]: value } : subject
+      ),
+    }));
+  };
+
+  const updateAssessment = (index: number, assessmentType: keyof Assessment, value: number) => {
+    setState(prev => ({
+      ...prev,
+      subjects: prev.subjects.map((subject, i) => {
+        if (i === index) {
+          const newAssessment = { ...subject.assessment, [assessmentType]: value };
+          const totalMarks = (newAssessment.unitTest1 * assessmentWeights.unitTest1) +
+                           (newAssessment.unitTest2 * assessmentWeights.unitTest2) +
+                           (newAssessment.finalExam * assessmentWeights.finalExam);
+          const percentage = totalMarks;
+          const gradeInfo = getGradeFromPercentage(percentage);
+          
+          return {
+            ...subject,
+            assessment: newAssessment,
+            totalMarks,
+            percentage,
+            grade: gradeInfo.grade,
+            gradePoints: gradeInfo.points,
+          };
+        }
+        return subject;
+      }),
+    }));
+  };
+
+  const calculateSemesterResults = () => {
     setState(prev => ({ ...prev, isCalculating: true, calculationProgress: 0 }));
     
     // Animate progress bar
@@ -149,66 +202,79 @@ export default function Index() {
       setState(prev => {
         if (prev.calculationProgress >= 100) {
           clearInterval(interval);
-          return { ...prev, isCalculating: false };
+          return { 
+            ...prev, 
+            isCalculating: false, 
+            currentView: 'results',
+            currentStep: 'completed'
+          };
         }
         return { ...prev, calculationProgress: prev.calculationProgress + 10 };
       });
-    }, 100);
+    }, 200);
   };
 
-  const removeSubject = (id: string) => {
-    setState(prev => ({
-      ...prev,
-      subjects: prev.subjects.filter(subject => subject.id !== id),
-    }));
-  };
-
-  const calculateCGPA = (): number => {
-    if (state.subjects.length === 0) return 0;
-    
+  const getSemesterStats = () => {
+    const totalCredits = state.subjects.reduce((sum, subject) => sum + subject.credits, 0);
     const totalQualityPoints = state.subjects.reduce((sum, subject) => 
       sum + (subject.gradePoints * subject.credits), 0
     );
-    const totalCredits = state.subjects.reduce((sum, subject) => sum + subject.credits, 0);
-    
-    return totalCredits > 0 ? totalQualityPoints / totalCredits : 0;
-  };
+    const cgpa = totalCredits > 0 ? totalQualityPoints / totalCredits : 0;
+    const averagePercentage = state.subjects.length > 0 
+      ? state.subjects.reduce((sum, subject) => sum + subject.percentage, 0) / state.subjects.length 
+      : 0;
 
-  const resetCalculator = () => {
-    setState(prev => ({
-      ...prev,
-      subjects: [],
-      currentSubject: { name: '', credits: '', grade: '' },
-      calculationProgress: 0,
-      isCalculating: false,
-    }));
+    return { totalCredits, cgpa, averagePercentage };
   };
 
   const saveToHistory = () => {
-    if (state.subjects.length === 0) return;
-    
-    const cgpa = calculateCGPA();
-    const totalCredits = state.subjects.reduce((sum, subject) => sum + subject.credits, 0);
-    
-    const historyEntry: CGPAHistory = {
+    const stats = getSemesterStats();
+    const semesterData: SemesterData = {
       id: Date.now().toString(),
       date: new Date().toLocaleDateString(),
       semester: state.profile.semester || 'Current',
       subjects: [...state.subjects],
-      cgpa,
-      totalCredits,
+      totalCredits: stats.totalCredits,
+      cgpa: stats.cgpa,
+      percentage: stats.averagePercentage,
     };
 
     setState(prev => ({
       ...prev,
-      history: [historyEntry, ...prev.history],
+      history: [semesterData, ...prev.history],
     }));
   };
 
-  const removeFromHistory = (id: string) => {
+  const exportReportCard = () => {
+    const stats = getSemesterStats();
+    const reportData = {
+      studentInfo: state.profile,
+      semesterData: {
+        subjects: state.subjects,
+        ...stats,
+        generatedOn: new Date().toLocaleDateString(),
+      }
+    };
+
+    const dataStr = JSON.stringify(reportData, null, 2);
+    const dataBlob = new Blob([dataStr], { type: 'application/json' });
+    const url = URL.createObjectURL(dataBlob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${state.profile.name || 'Student'}_Report_Card_${state.profile.semester || 'Semester'}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const resetSystem = () => {
     setState(prev => ({
       ...prev,
-      history: prev.history.filter(entry => entry.id !== id),
+      totalSubjects: 0,
+      subjects: [],
+      currentStep: 'subjects',
+      currentView: 'dashboard',
+      calculationProgress: 0,
+      isCalculating: false,
     }));
   };
 
@@ -222,15 +288,35 @@ export default function Index() {
     return Math.min(...state.history.map(entry => entry.cgpa));
   };
 
-  const cgpa = calculateCGPA();
-  const totalCredits = state.subjects.reduce((sum, subject) => sum + subject.credits, 0);
+  const stats = getSemesterStats();
 
   const sidebarItems = [
     {
-      title: "Calculator",
-      icon: Calculator,
-      view: 'calculator' as const,
-      isActive: state.currentView === 'calculator',
+      title: "Dashboard",
+      icon: BarChart3,
+      view: 'dashboard' as const,
+      isActive: state.currentView === 'dashboard',
+    },
+    {
+      title: "Setup Subjects",
+      icon: Settings,
+      view: 'setup' as const,
+      isActive: state.currentView === 'setup',
+      badge: state.totalSubjects > 0 ? state.totalSubjects.toString() : undefined,
+    },
+    {
+      title: "Assessments",
+      icon: ClipboardList,
+      view: 'assessment' as const,
+      isActive: state.currentView === 'assessment',
+      disabled: state.subjects.length === 0,
+    },
+    {
+      title: "Results",
+      icon: Award,
+      view: 'results' as const,
+      isActive: state.currentView === 'results',
+      disabled: state.currentStep !== 'completed',
     },
     {
       title: "History",
@@ -247,15 +333,323 @@ export default function Index() {
     },
   ];
 
-  const renderCalculatorView = () => (
+  const renderDashboard = () => (
     <div className="space-y-6">
+      {/* Student Info Header */}
+      <Card className="bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-xl">
+        <CardContent className="p-6">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <div className="bg-white/20 p-3 rounded-full">
+                <GraduationCap className="h-8 w-8" />
+              </div>
+              <div>
+                <h1 className="text-2xl lg:text-3xl font-bold">
+                  {state.profile.name || 'Student Name'}
+                </h1>
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-1 mt-2 text-sm opacity-90">
+                  <div>
+                    <span className="font-medium">Roll:</span> {state.profile.rollNumber || 'Not Set'}
+                  </div>
+                  <div>
+                    <span className="font-medium">Class:</span> {state.profile.class || 'Not Set'}
+                  </div>
+                  <div>
+                    <span className="font-medium">Semester:</span> {state.profile.semester || 'Not Set'}
+                  </div>
+                  <div>
+                    <span className="font-medium">Session:</span> {state.profile.session || 'Not Set'}
+                  </div>
+                </div>
+              </div>
+            </div>
+            <Button 
+              variant="secondary" 
+              onClick={() => setState(prev => ({ ...prev, currentView: 'profile' }))}
+              className="self-start lg:self-center"
+            >
+              <Edit className="h-4 w-4 mr-2" />
+              Edit Profile
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Quick Stats */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <Card className="bg-gradient-to-br from-blue-500 to-blue-600 text-white">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-3">
+              <BookOpen className="h-8 w-8 opacity-80" />
+              <div>
+                <p className="text-sm opacity-90">Total Subjects</p>
+                <p className="text-2xl font-bold">{state.subjects.length}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-gradient-to-br from-green-500 to-green-600 text-white">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-3">
+              <Trophy className="h-8 w-8 opacity-80" />
+              <div>
+                <p className="text-sm opacity-90">Current CGPA</p>
+                <p className="text-2xl font-bold">{stats.cgpa.toFixed(2)}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-gradient-to-br from-purple-500 to-purple-600 text-white">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-3">
+              <BarChart3 className="h-8 w-8 opacity-80" />
+              <div>
+                <p className="text-sm opacity-90">Avg Percentage</p>
+                <p className="text-2xl font-bold">{stats.averagePercentage.toFixed(1)}%</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-gradient-to-br from-orange-500 to-orange-600 text-white">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-3">
+              <Users className="h-8 w-8 opacity-80" />
+              <div>
+                <p className="text-sm opacity-90">Total Credits</p>
+                <p className="text-2xl font-bold">{stats.totalCredits}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Quick Actions */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Target className="h-5 w-5" />
+            Quick Actions
+          </CardTitle>
+          <CardDescription>
+            Start your semester assessment or manage your academic data
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <Button 
+              className="h-auto p-4 flex flex-col items-center gap-2"
+              onClick={() => setState(prev => ({ ...prev, currentView: 'setup' }))}
+            >
+              <Plus className="h-6 w-6" />
+              <div className="text-center">
+                <div className="font-medium">Setup New Semester</div>
+                <div className="text-xs opacity-80">Configure subjects and assessments</div>
+              </div>
+            </Button>
+
+            <Button 
+              variant="outline"
+              className="h-auto p-4 flex flex-col items-center gap-2"
+              onClick={() => setState(prev => ({ ...prev, currentView: 'assessment' }))}
+              disabled={state.subjects.length === 0}
+            >
+              <ClipboardList className="h-6 w-6" />
+              <div className="text-center">
+                <div className="font-medium">Enter Marks</div>
+                <div className="text-xs opacity-80">Input assessment scores</div>
+              </div>
+            </Button>
+
+            <Button 
+              variant="outline"
+              className="h-auto p-4 flex flex-col items-center gap-2"
+              onClick={() => setState(prev => ({ ...prev, currentView: 'history' }))}
+            >
+              <History className="h-6 w-6" />
+              <div className="text-center">
+                <div className="font-medium">View History</div>
+                <div className="text-xs opacity-80">Past semester records</div>
+              </div>
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Recent Activity */}
+      {state.history.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Calendar className="h-5 w-5" />
+              Recent Activity
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              {state.history.slice(0, 3).map((entry) => (
+                <div key={entry.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                  <div className="flex items-center gap-3">
+                    <div className="bg-indigo-100 p-2 rounded-lg">
+                      <BookMarked className="h-4 w-4 text-indigo-600" />
+                    </div>
+                    <div>
+                      <p className="font-medium">{entry.semester}</p>
+                      <p className="text-sm text-muted-foreground">{entry.date}</p>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-bold text-indigo-600">{entry.cgpa.toFixed(2)} CGPA</p>
+                    <p className="text-sm text-muted-foreground">{entry.subjects.length} subjects</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+
+  const renderSetup = () => (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-bold">Setup Semester</h2>
+          <p className="text-muted-foreground">Configure your subjects and credits</p>
+        </div>
+        <Button variant="outline" onClick={resetSystem}>
+          <RotateCcw className="h-4 w-4 mr-2" />
+          Reset
+        </Button>
+      </div>
+
+      {state.totalSubjects === 0 ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <BookOpen className="h-5 w-5" />
+              How many subjects this semester?
+            </CardTitle>
+            <CardDescription>
+              Enter the total number of subjects you're taking this semester
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex gap-4 items-end">
+              <div className="flex-1">
+                <Label htmlFor="subject-count">Number of Subjects</Label>
+                <Input
+                  id="subject-count"
+                  type="number"
+                  min="1"
+                  max="10"
+                  placeholder="e.g., 5"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      const count = parseInt((e.target as HTMLInputElement).value);
+                      if (count > 0 && count <= 10) {
+                        initializeSubjects(count);
+                      }
+                    }
+                  }}
+                />
+              </div>
+              <Button onClick={() => {
+                const input = document.getElementById('subject-count') as HTMLInputElement;
+                const count = parseInt(input.value);
+                if (count > 0 && count <= 10) {
+                  initializeSubjects(count);
+                }
+              }}>
+                Setup Subjects
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      ) : (
+        <Card>
+          <CardHeader>
+            <CardTitle>Subject Configuration ({state.totalSubjects} subjects)</CardTitle>
+            <CardDescription>
+              Enter subject names and credit hours
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              {state.subjects.map((subject, index) => (
+                <div key={subject.id} className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 border rounded-lg">
+                  <div className="md:col-span-2">
+                    <Label htmlFor={`subject-name-${index}`}>Subject {index + 1} Name</Label>
+                    <Input
+                      id={`subject-name-${index}`}
+                      placeholder="e.g., Data Structures"
+                      value={subject.name}
+                      onChange={(e) => updateSubject(index, 'name', e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor={`credits-${index}`}>Credits</Label>
+                    <Select 
+                      value={subject.credits.toString()} 
+                      onValueChange={(value) => updateSubject(index, 'credits', parseInt(value))}
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {[1, 2, 3, 4, 5, 6].map((credit) => (
+                          <SelectItem key={credit} value={credit.toString()}>
+                            {credit} Credit{credit > 1 ? 's' : ''}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              ))}
+              
+              <div className="flex gap-4 pt-4">
+                <Button 
+                  onClick={() => setState(prev => ({ ...prev, currentView: 'assessment', currentStep: 'assessments' }))}
+                  disabled={state.subjects.some(s => !s.name.trim())}
+                  className="flex-1"
+                >
+                  <CheckCircle className="h-4 w-4 mr-2" />
+                  Proceed to Assessments
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+
+  const renderAssessment = () => (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-bold">Assessment Marks</h2>
+          <p className="text-muted-foreground">Enter marks for Unit Tests and Final Exam</p>
+        </div>
+        <Button onClick={calculateSemesterResults} disabled={state.subjects.some(s => 
+          s.assessment.unitTest1 === 0 || s.assessment.unitTest2 === 0 || s.assessment.finalExam === 0
+        )}>
+          <Calculator className="h-4 w-4 mr-2" />
+          Calculate Results
+        </Button>
+      </div>
+
       {/* Progress Bar */}
       {state.isCalculating && (
         <Card className="border-indigo-200 bg-gradient-to-r from-indigo-50 to-purple-50">
           <CardContent className="p-4">
             <div className="flex items-center gap-3 mb-2">
               <Target className="h-5 w-5 text-indigo-600" />
-              <span className="font-medium text-indigo-900">Calculating CGPA...</span>
+              <span className="font-medium text-indigo-900">Processing Assessments...</span>
             </div>
             <Progress value={state.calculationProgress} className="h-2" />
             <p className="text-sm text-indigo-600 mt-2">
@@ -265,229 +659,270 @@ export default function Index() {
         </Card>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        {/* Input Form */}
-        <div className="lg:col-span-1">
-          <Card className="shadow-lg border-0 bg-white/70 backdrop-blur-sm">
+      {/* Assessment Tables */}
+      <div className="grid gap-6">
+        {state.subjects.map((subject, index) => (
+          <Card key={subject.id}>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Plus className="h-5 w-5" />
-                Add Subject
+              <CardTitle className="flex items-center justify-between">
+                <span>{subject.name} ({subject.credits} credits)</span>
+                <div className="text-sm text-muted-foreground">
+                  Grade: <span className="font-bold text-indigo-600">{subject.grade || 'Not Calculated'}</span>
+                </div>
               </CardTitle>
-              <CardDescription>
-                Enter subject details for {state.profile.semester || 'current semester'}
-              </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="subject-name">Subject Name</Label>
-                <Input
-                  id="subject-name"
-                  placeholder="e.g., Data Structures"
-                  value={state.currentSubject.name}
-                  onChange={(e) => setState(prev => ({
-                    ...prev,
-                    currentSubject: { ...prev.currentSubject, name: e.target.value }
-                  }))}
-                />
-              </div>
-              
-              <div className="space-y-2">
-                <Label htmlFor="credits">Credits</Label>
-                <Input
-                  id="credits"
-                  type="number"
-                  placeholder="e.g., 3"
-                  min="0.5"
-                  step="0.5"
-                  value={state.currentSubject.credits}
-                  onChange={(e) => setState(prev => ({
-                    ...prev,
-                    currentSubject: { ...prev.currentSubject, credits: e.target.value }
-                  }))}
-                />
-              </div>
-              
-              <div className="space-y-2">
-                <Label htmlFor="grade">Grade</Label>
-                <Select 
-                  value={state.currentSubject.grade} 
-                  onValueChange={(value) => setState(prev => ({
-                    ...prev,
-                    currentSubject: { ...prev.currentSubject, grade: value }
-                  }))}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select grade" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Object.entries(gradeMap).map(([grade, points]) => (
-                      <SelectItem key={grade} value={grade}>
-                        {grade} ({points.toFixed(1)})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              
-              <Button 
-                onClick={addSubject} 
-                className="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700"
-                disabled={!state.currentSubject.name.trim() || !state.currentSubject.credits || !state.currentSubject.grade}
-              >
-                <Plus className="h-4 w-4 mr-2" />
-                Add Subject
-              </Button>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Assessment Type</TableHead>
+                    <TableHead className="text-center">Max Marks</TableHead>
+                    <TableHead className="text-center">Obtained Marks</TableHead>
+                    <TableHead className="text-center">Weightage</TableHead>
+                    <TableHead className="text-center">Weighted Score</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  <TableRow>
+                    <TableCell className="font-medium">Unit Test 1</TableCell>
+                    <TableCell className="text-center">100</TableCell>
+                    <TableCell className="text-center">
+                      <Input
+                        type="number"
+                        min="0"
+                        max="100"
+                        value={subject.assessment.unitTest1}
+                        onChange={(e) => updateAssessment(index, 'unitTest1', parseFloat(e.target.value) || 0)}
+                        className="w-20 text-center"
+                      />
+                    </TableCell>
+                    <TableCell className="text-center">20%</TableCell>
+                    <TableCell className="text-center">
+                      {(subject.assessment.unitTest1 * assessmentWeights.unitTest1).toFixed(1)}
+                    </TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell className="font-medium">Unit Test 2</TableCell>
+                    <TableCell className="text-center">100</TableCell>
+                    <TableCell className="text-center">
+                      <Input
+                        type="number"
+                        min="0"
+                        max="100"
+                        value={subject.assessment.unitTest2}
+                        onChange={(e) => updateAssessment(index, 'unitTest2', parseFloat(e.target.value) || 0)}
+                        className="w-20 text-center"
+                      />
+                    </TableCell>
+                    <TableCell className="text-center">20%</TableCell>
+                    <TableCell className="text-center">
+                      {(subject.assessment.unitTest2 * assessmentWeights.unitTest2).toFixed(1)}
+                    </TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell className="font-medium">Final Exam (Semester)</TableCell>
+                    <TableCell className="text-center">100</TableCell>
+                    <TableCell className="text-center">
+                      <Input
+                        type="number"
+                        min="0"
+                        max="100"
+                        value={subject.assessment.finalExam}
+                        onChange={(e) => updateAssessment(index, 'finalExam', parseFloat(e.target.value) || 0)}
+                        className="w-20 text-center"
+                      />
+                    </TableCell>
+                    <TableCell className="text-center">60%</TableCell>
+                    <TableCell className="text-center">
+                      {(subject.assessment.finalExam * assessmentWeights.finalExam).toFixed(1)}
+                    </TableCell>
+                  </TableRow>
+                  <TableRow className="border-t-2 border-gray-200 bg-gray-50">
+                    <TableCell className="font-bold">Total</TableCell>
+                    <TableCell className="text-center font-bold">100</TableCell>
+                    <TableCell className="text-center font-bold">-</TableCell>
+                    <TableCell className="text-center font-bold">100%</TableCell>
+                    <TableCell className="text-center font-bold text-indigo-600">
+                      {subject.totalMarks.toFixed(1)}%
+                    </TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
             </CardContent>
           </Card>
-        </div>
-
-        {/* Results and Actions */}
-        <div className="lg:col-span-2 space-y-6">
-          {/* CGPA Display with Stats */}
-          <div className="grid gap-4 md:grid-cols-2">
-            <Card className="shadow-lg border-0 bg-gradient-to-r from-indigo-600 to-purple-600 text-white">
-              <CardContent className="p-6">
-                <div className="text-center">
-                  <div className="flex items-center justify-center gap-2 mb-2">
-                    <GraduationCap className="h-6 w-6" />
-                    <h2 className="text-xl font-semibold">Current CGPA</h2>
-                  </div>
-                  <div className="text-4xl font-bold mb-2">
-                    {state.isCalculating && state.calculationProgress === 100 ? cgpa.toFixed(2) : 
-                     state.isCalculating ? '...' : cgpa.toFixed(2)}
-                  </div>
-                  <p className="text-indigo-100">
-                    {state.subjects.length} subjects • {totalCredits} credits
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-
-            <div className="grid gap-4">
-              <Card className="shadow-lg border-0 bg-gradient-to-r from-green-500 to-emerald-600 text-white">
-                <CardContent className="p-4">
-                  <div className="flex items-center gap-2">
-                    <Trophy className="h-5 w-5" />
-                    <div>
-                      <p className="text-sm opacity-90">Best CGPA</p>
-                      <p className="text-2xl font-bold">{getBestCGPA().toFixed(2)}</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="shadow-lg border-0 bg-gradient-to-r from-orange-500 to-red-500 text-white">
-                <CardContent className="p-4">
-                  <div className="flex items-center gap-2">
-                    <TrendingDown className="h-5 w-5" />
-                    <div>
-                      <p className="text-sm opacity-90">Worst CGPA</p>
-                      <p className="text-2xl font-bold">{getWorstCGPA().toFixed(2)}</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
-
-          {/* Action Buttons */}
-          <div className="flex gap-3">
-            <Button 
-              onClick={saveToHistory}
-              disabled={state.subjects.length === 0}
-              className="flex-1 bg-green-600 hover:bg-green-700"
-            >
-              <Save className="h-4 w-4 mr-2" />
-              Save to History
-            </Button>
-            <Button 
-              onClick={resetCalculator}
-              variant="outline"
-              disabled={state.subjects.length === 0}
-              className="text-red-600 hover:text-red-700 border-red-200"
-            >
-              <RotateCcw className="h-4 w-4 mr-2" />
-              Reset
-            </Button>
-          </div>
-
-          {/* Subjects Table */}
-          <Card className="shadow-lg border-0 bg-white/70 backdrop-blur-sm">
-            <CardHeader>
-              <CardTitle>Current Subjects</CardTitle>
-              <CardDescription>
-                {state.subjects.length === 0 ? "No subjects added yet" : `${state.subjects.length} subject${state.subjects.length !== 1 ? 's' : ''} added`}
-              </CardDescription>
-            </CardHeader>
-            {state.subjects.length > 0 && (
-              <CardContent>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Subject</TableHead>
-                      <TableHead className="text-center">Credits</TableHead>
-                      <TableHead className="text-center">Grade</TableHead>
-                      <TableHead className="text-center">Quality Points</TableHead>
-                      <TableHead className="text-center">Action</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {state.subjects.map((subject) => (
-                      <TableRow key={subject.id}>
-                        <TableCell className="font-medium">{subject.name}</TableCell>
-                        <TableCell className="text-center">{subject.credits}</TableCell>
-                        <TableCell className="text-center">
-                          <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-indigo-100 text-indigo-800">
-                            {subject.grade}
-                          </span>
-                        </TableCell>
-                        <TableCell className="text-center">
-                          {(subject.gradePoints * subject.credits).toFixed(2)}
-                        </TableCell>
-                        <TableCell className="text-center">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => removeSubject(subject.id)}
-                            className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            )}
-          </Card>
-        </div>
+        ))}
       </div>
     </div>
   );
 
-  const renderHistoryView = () => (
+  const renderResults = () => (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold">CGPA History</h2>
-          <p className="text-muted-foreground">Track your academic progress over time</p>
+          <h2 className="text-2xl font-bold">Semester Results</h2>
+          <p className="text-muted-foreground">Complete grade report and CGPA calculation</p>
+        </div>
+        <div className="flex gap-2">
+          <Button onClick={exportReportCard} variant="outline">
+            <Download className="h-4 w-4 mr-2" />
+            Export Report
+          </Button>
+          <Button onClick={saveToHistory}>
+            <Save className="h-4 w-4 mr-2" />
+            Save to History
+          </Button>
+        </div>
+      </div>
+
+      {/* Overall Statistics */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card className="bg-gradient-to-br from-green-500 to-green-600 text-white">
+          <CardContent className="p-6 text-center">
+            <Trophy className="h-12 w-12 mx-auto mb-2 opacity-80" />
+            <h3 className="text-lg font-semibold mb-1">Semester CGPA</h3>
+            <p className="text-4xl font-bold">{stats.cgpa.toFixed(2)}</p>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-gradient-to-br from-blue-500 to-blue-600 text-white">
+          <CardContent className="p-6 text-center">
+            <BarChart3 className="h-12 w-12 mx-auto mb-2 opacity-80" />
+            <h3 className="text-lg font-semibold mb-1">Average %</h3>
+            <p className="text-4xl font-bold">{stats.averagePercentage.toFixed(1)}%</p>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-gradient-to-br from-purple-500 to-purple-600 text-white">
+          <CardContent className="p-6 text-center">
+            <BookOpen className="h-12 w-12 mx-auto mb-2 opacity-80" />
+            <h3 className="text-lg font-semibold mb-1">Total Credits</h3>
+            <p className="text-4xl font-bold">{stats.totalCredits}</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Detailed Grade Table */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Detailed Grade Report</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Subject</TableHead>
+                <TableHead className="text-center">Credits</TableHead>
+                <TableHead className="text-center">UT1 (20%)</TableHead>
+                <TableHead className="text-center">UT2 (20%)</TableHead>
+                <TableHead className="text-center">Final (60%)</TableHead>
+                <TableHead className="text-center">Total %</TableHead>
+                <TableHead className="text-center">Grade</TableHead>
+                <TableHead className="text-center">Grade Points</TableHead>
+                <TableHead className="text-center">Quality Points</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {state.subjects.map((subject) => (
+                <TableRow key={subject.id}>
+                  <TableCell className="font-medium">{subject.name}</TableCell>
+                  <TableCell className="text-center">{subject.credits}</TableCell>
+                  <TableCell className="text-center">{subject.assessment.unitTest1}</TableCell>
+                  <TableCell className="text-center">{subject.assessment.unitTest2}</TableCell>
+                  <TableCell className="text-center">{subject.assessment.finalExam}</TableCell>
+                  <TableCell className="text-center font-bold">{subject.percentage.toFixed(1)}%</TableCell>
+                  <TableCell className="text-center">
+                    <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-indigo-100 text-indigo-800">
+                      {subject.grade}
+                    </span>
+                  </TableCell>
+                  <TableCell className="text-center">{subject.gradePoints.toFixed(1)}</TableCell>
+                  <TableCell className="text-center">{(subject.gradePoints * subject.credits).toFixed(2)}</TableCell>
+                </TableRow>
+              ))}
+              <TableRow className="border-t-2 border-gray-200 bg-gray-50">
+                <TableCell className="font-bold">TOTAL</TableCell>
+                <TableCell className="text-center font-bold">{stats.totalCredits}</TableCell>
+                <TableCell className="text-center">-</TableCell>
+                <TableCell className="text-center">-</TableCell>
+                <TableCell className="text-center">-</TableCell>
+                <TableCell className="text-center font-bold">{stats.averagePercentage.toFixed(1)}%</TableCell>
+                <TableCell className="text-center">-</TableCell>
+                <TableCell className="text-center font-bold text-green-600">{stats.cgpa.toFixed(2)}</TableCell>
+                <TableCell className="text-center font-bold">
+                  {state.subjects.reduce((sum, s) => sum + (s.gradePoints * s.credits), 0).toFixed(2)}
+                </TableCell>
+              </TableRow>
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+    </div>
+  );
+
+  const renderHistory = () => (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-bold">Academic History</h2>
+          <p className="text-muted-foreground">Your semester records and progress tracking</p>
         </div>
         <div className="flex items-center gap-2">
           <Award className="h-5 w-5 text-yellow-500" />
           <span className="text-sm">
-            {state.history.length} saved calculations
+            {state.history.length} semester{state.history.length !== 1 ? 's' : ''} recorded
           </span>
         </div>
       </div>
+
+      {/* Performance Overview */}
+      {state.history.length > 0 && (
+        <div className="grid gap-4 md:grid-cols-3">
+          <Card className="bg-gradient-to-br from-green-500 to-emerald-600 text-white">
+            <CardContent className="p-4">
+              <div className="flex items-center gap-2">
+                <Trophy className="h-6 w-6" />
+                <div>
+                  <p className="text-sm opacity-90">Best CGPA</p>
+                  <p className="text-2xl font-bold">{getBestCGPA().toFixed(2)}</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-gradient-to-br from-orange-500 to-red-500 text-white">
+            <CardContent className="p-4">
+              <div className="flex items-center gap-2">
+                <TrendingDown className="h-6 w-6" />
+                <div>
+                  <p className="text-sm opacity-90">Lowest CGPA</p>
+                  <p className="text-2xl font-bold">{getWorstCGPA().toFixed(2)}</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-gradient-to-br from-blue-500 to-indigo-600 text-white">
+            <CardContent className="p-4">
+              <div className="flex items-center gap-2">
+                <BarChart3 className="h-6 w-6" />
+                <div>
+                  <p className="text-sm opacity-90">Average CGPA</p>
+                  <p className="text-2xl font-bold">
+                    {(state.history.reduce((sum, h) => sum + h.cgpa, 0) / state.history.length).toFixed(2)}
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
 
       {state.history.length === 0 ? (
         <Card className="text-center p-8">
           <FileText className="h-12 w-12 mx-auto text-gray-400 mb-4" />
           <h3 className="text-lg font-semibold mb-2">No History Yet</h3>
           <p className="text-muted-foreground">
-            Save your CGPA calculations to track your progress over time
+            Complete semester assessments and save results to build your academic history
           </p>
         </Card>
       ) : (
@@ -508,12 +943,15 @@ export default function Index() {
                   <div className="flex items-center gap-4">
                     <div className="text-right">
                       <p className="text-2xl font-bold text-indigo-600">{entry.cgpa.toFixed(2)}</p>
-                      <p className="text-sm text-muted-foreground">{entry.totalCredits} credits</p>
+                      <p className="text-sm text-muted-foreground">{entry.totalCredits} credits • {entry.percentage.toFixed(1)}%</p>
                     </div>
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => removeFromHistory(entry.id)}
+                      onClick={() => setState(prev => ({
+                        ...prev,
+                        history: prev.history.filter(h => h.id !== entry.id)
+                      }))}
                       className="text-red-600 hover:text-red-700"
                     >
                       <Trash2 className="h-4 w-4" />
@@ -521,7 +959,7 @@ export default function Index() {
                   </div>
                 </div>
                 <div className="text-sm text-muted-foreground">
-                  {entry.subjects.length} subjects: {entry.subjects.map(s => s.name).join(', ')}
+                  <strong>Subjects:</strong> {entry.subjects.map(s => `${s.name} (${s.grade})`).join(', ')}
                 </div>
               </CardContent>
             </Card>
@@ -531,11 +969,11 @@ export default function Index() {
     </div>
   );
 
-  const renderProfileView = () => (
+  const renderProfile = () => (
     <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-bold">Student Profile</h2>
-        <p className="text-muted-foreground">Manage your academic information</p>
+        <p className="text-muted-foreground">Manage your academic information and settings</p>
       </div>
 
       <Card className="shadow-lg">
@@ -561,6 +999,19 @@ export default function Index() {
             </div>
             
             <div className="space-y-2">
+              <Label htmlFor="roll-number">Roll Number</Label>
+              <Input
+                id="roll-number"
+                placeholder="Enter roll number"
+                value={state.profile.rollNumber}
+                onChange={(e) => setState(prev => ({
+                  ...prev,
+                  profile: { ...prev.profile, rollNumber: e.target.value }
+                }))}
+              />
+            </div>
+
+            <div className="space-y-2">
               <Label htmlFor="enrollment">Enrollment Number</Label>
               <Input
                 id="enrollment"
@@ -572,45 +1023,71 @@ export default function Index() {
                 }))}
               />
             </div>
-          </div>
-          
-          <div className="space-y-2">
-            <Label htmlFor="semester">Current Semester</Label>
-            <Select
-              value={state.profile.semester}
-              onValueChange={(value) => setState(prev => ({
-                ...prev,
-                profile: { ...prev.profile, semester: value }
-              }))}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select current semester" />
-              </SelectTrigger>
-              <SelectContent>
-                {Array.from({ length: 8 }, (_, i) => (
-                  <SelectItem key={i + 1} value={`Semester ${i + 1}`}>
-                    Semester {i + 1}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+
+            <div className="space-y-2">
+              <Label htmlFor="class">Class/Course</Label>
+              <Input
+                id="class"
+                placeholder="e.g., B.Tech CSE"
+                value={state.profile.class}
+                onChange={(e) => setState(prev => ({
+                  ...prev,
+                  profile: { ...prev.profile, class: e.target.value }
+                }))}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="semester">Semester</Label>
+              <Select
+                value={state.profile.semester}
+                onValueChange={(value) => setState(prev => ({
+                  ...prev,
+                  profile: { ...prev.profile, semester: value }
+                }))}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select semester" />
+                </SelectTrigger>
+                <SelectContent>
+                  {Array.from({ length: 8 }, (_, i) => (
+                    <SelectItem key={i + 1} value={`Semester ${i + 1}`}>
+                      Semester {i + 1}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="session">Academic Session</Label>
+              <Input
+                id="session"
+                placeholder="e.g., 2023-2024"
+                value={state.profile.session}
+                onChange={(e) => setState(prev => ({
+                  ...prev,
+                  profile: { ...prev.profile, session: e.target.value }
+                }))}
+              />
+            </div>
           </div>
         </CardContent>
       </Card>
 
-      {/* Statistics */}
+      {/* Academic Statistics */}
       <Card className="shadow-lg">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <BarChart3 className="h-5 w-5" />
-            Academic Statistics
+            Academic Overview
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-4 md:grid-cols-4">
             <div className="text-center p-4 bg-blue-50 rounded-lg">
               <p className="text-2xl font-bold text-blue-600">{state.history.length}</p>
-              <p className="text-sm text-blue-800">Saved Records</p>
+              <p className="text-sm text-blue-800">Completed Semesters</p>
             </div>
             <div className="text-center p-4 bg-green-50 rounded-lg">
               <p className="text-2xl font-bold text-green-600">{getBestCGPA().toFixed(2)}</p>
@@ -618,9 +1095,18 @@ export default function Index() {
             </div>
             <div className="text-center p-4 bg-orange-50 rounded-lg">
               <p className="text-2xl font-bold text-orange-600">
-                {state.history.length > 0 ? (state.history.reduce((sum, h) => sum + h.totalCredits, 0) / state.history.length).toFixed(1) : '0'}
+                {state.history.length > 0 ? 
+                  (state.history.reduce((sum, h) => sum + h.totalCredits, 0) / state.history.length).toFixed(1) : 
+                  '0'
+                }
               </p>
-              <p className="text-sm text-orange-800">Avg Credits</p>
+              <p className="text-sm text-orange-800">Avg Credits/Semester</p>
+            </div>
+            <div className="text-center p-4 bg-purple-50 rounded-lg">
+              <p className="text-2xl font-bold text-purple-600">
+                {state.history.reduce((sum, h) => sum + h.totalCredits, 0)}
+              </p>
+              <p className="text-sm text-purple-800">Total Credits Completed</p>
             </div>
           </div>
         </CardContent>
@@ -634,10 +1120,10 @@ export default function Index() {
         <Sidebar>
           <SidebarHeader className="border-b border-sidebar-border">
             <div className="flex items-center gap-2 px-2 py-2">
-              <GraduationCap className="h-8 w-8 text-indigo-600" />
+              <School className="h-8 w-8 text-indigo-600" />
               <div>
-                <h1 className="text-lg font-bold">CGPA Pro</h1>
-                <p className="text-xs text-muted-foreground">Academic Calculator</p>
+                <h1 className="text-lg font-bold">Grade Pro</h1>
+                <p className="text-xs text-muted-foreground">Semester Grade System</p>
               </div>
             </div>
           </SidebarHeader>
@@ -651,7 +1137,8 @@ export default function Index() {
                     <SidebarMenuItem key={item.view}>
                       <SidebarMenuButton
                         isActive={item.isActive}
-                        onClick={() => setState(prev => ({ ...prev, currentView: item.view }))}
+                        onClick={() => !item.disabled && setState(prev => ({ ...prev, currentView: item.view }))}
+                        className={item.disabled ? 'opacity-50 cursor-not-allowed' : ''}
                       >
                         <item.icon className="h-4 w-4" />
                         <span>{item.title}</span>
@@ -659,6 +1146,9 @@ export default function Index() {
                           <span className="ml-auto bg-indigo-100 text-indigo-800 text-xs px-2 py-1 rounded-full">
                             {item.badge}
                           </span>
+                        )}
+                        {item.disabled && (
+                          <AlertCircle className="h-3 w-3 ml-auto text-yellow-500" />
                         )}
                       </SidebarMenuButton>
                     </SidebarMenuItem>
@@ -674,10 +1164,10 @@ export default function Index() {
                 <User className="h-3 w-3" />
                 <span className="truncate">{state.profile.name || 'Student'}</span>
               </div>
-              {state.profile.enrollment && (
+              {state.profile.rollNumber && (
                 <div className="flex items-center gap-2">
                   <BookOpen className="h-3 w-3" />
-                  <span className="truncate">{state.profile.enrollment}</span>
+                  <span className="truncate">Roll: {state.profile.rollNumber}</span>
                 </div>
               )}
             </div>
@@ -690,7 +1180,10 @@ export default function Index() {
             <SidebarTrigger className="-ml-1" />
             <div className="flex items-center gap-2">
               <h1 className="text-xl font-semibold">
-                {state.currentView === 'calculator' && 'CGPA Calculator'}
+                {state.currentView === 'dashboard' && 'Academic Dashboard'}
+                {state.currentView === 'setup' && 'Subject Setup'}
+                {state.currentView === 'assessment' && 'Assessment Entry'}
+                {state.currentView === 'results' && 'Semester Results'}
                 {state.currentView === 'history' && 'Academic History'}
                 {state.currentView === 'profile' && 'Student Profile'}
               </h1>
@@ -698,9 +1191,12 @@ export default function Index() {
           </header>
 
           <main className="flex-1 p-6 overflow-auto">
-            {state.currentView === 'calculator' && renderCalculatorView()}
-            {state.currentView === 'history' && renderHistoryView()}
-            {state.currentView === 'profile' && renderProfileView()}
+            {state.currentView === 'dashboard' && renderDashboard()}
+            {state.currentView === 'setup' && renderSetup()}
+            {state.currentView === 'assessment' && renderAssessment()}
+            {state.currentView === 'results' && renderResults()}
+            {state.currentView === 'history' && renderHistory()}
+            {state.currentView === 'profile' && renderProfile()}
           </main>
         </div>
       </div>
