@@ -970,6 +970,38 @@ export default function Index() {
     </div>
   );
 
+  // Course options for the combobox
+  const courseOptions: ComboboxOption[] = [
+    { value: "B.Tech Computer Engineering", label: "B.Tech Computer Engineering" },
+    { value: "B.Tech Computer Science", label: "B.Tech Computer Science" },
+    { value: "B.Tech Information Technology", label: "B.Tech Information Technology" },
+    { value: "B.Tech Electronics & Communication", label: "B.Tech Electronics & Communication" },
+    { value: "B.Tech Mechanical Engineering", label: "B.Tech Mechanical Engineering" },
+    { value: "B.Tech Civil Engineering", label: "B.Tech Civil Engineering" },
+    { value: "B.Tech Electrical Engineering", label: "B.Tech Electrical Engineering" },
+    { value: "B.Tech Chemical Engineering", label: "B.Tech Chemical Engineering" },
+    { value: "B.Tech Aerospace Engineering", label: "B.Tech Aerospace Engineering" },
+    { value: "B.Tech Software Engineering", label: "B.Tech Software Engineering" },
+    { value: "B.Sc Computer Science", label: "B.Sc Computer Science" },
+    { value: "B.Sc Computer Engineering", label: "B.Sc Computer Engineering" },
+    { value: "B.Sc Information Technology", label: "B.Sc Information Technology" },
+    { value: "B.Sc Mathematics", label: "B.Sc Mathematics" },
+    { value: "B.Sc Physics", label: "B.Sc Physics" },
+    { value: "B.Sc Chemistry", label: "B.Sc Chemistry" },
+    { value: "B.Com General", label: "B.Com General" },
+    { value: "B.Com Honours", label: "B.Com Honours" },
+    { value: "BBA", label: "BBA (Bachelor of Business Administration)" },
+    { value: "BCA", label: "BCA (Bachelor of Computer Applications)" },
+    { value: "M.Tech Computer Engineering", label: "M.Tech Computer Engineering" },
+    { value: "M.Tech Computer Science", label: "M.Tech Computer Science" },
+    { value: "M.Tech Information Technology", label: "M.Tech Information Technology" },
+    { value: "MBA", label: "MBA (Master of Business Administration)" },
+    { value: "MCA", label: "MCA (Master of Computer Applications)" },
+    { value: "M.Sc Computer Science", label: "M.Sc Computer Science" },
+    { value: "M.Sc Computer Engineering", label: "M.Sc Computer Engineering" },
+    { value: "Other", label: "Other" },
+  ];
+
   const renderProfile = () => (
     <div className="space-y-6">
       <div>
@@ -998,7 +1030,7 @@ export default function Index() {
                 }))}
               />
             </div>
-            
+
             <div className="space-y-2">
               <Label htmlFor="roll-number">Roll Number</Label>
               <Input
@@ -1027,42 +1059,17 @@ export default function Index() {
 
             <div className="space-y-2">
               <Label htmlFor="class">Class/Course</Label>
-              <Select
+              <Combobox
+                options={courseOptions}
                 value={state.profile.class}
                 onValueChange={(value) => setState(prev => ({
                   ...prev,
                   profile: { ...prev.profile, class: value }
                 }))}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select your course" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="B.Tech Computer Science">B.Tech Computer Science</SelectItem>
-                  <SelectItem value="B.Tech Information Technology">B.Tech Information Technology</SelectItem>
-                  <SelectItem value="B.Tech Electronics & Communication">B.Tech Electronics & Communication</SelectItem>
-                  <SelectItem value="B.Tech Mechanical Engineering">B.Tech Mechanical Engineering</SelectItem>
-                  <SelectItem value="B.Tech Civil Engineering">B.Tech Civil Engineering</SelectItem>
-                  <SelectItem value="B.Tech Electrical Engineering">B.Tech Electrical Engineering</SelectItem>
-                  <SelectItem value="B.Tech Chemical Engineering">B.Tech Chemical Engineering</SelectItem>
-                  <SelectItem value="B.Tech Aerospace Engineering">B.Tech Aerospace Engineering</SelectItem>
-                  <SelectItem value="B.Sc Computer Science">B.Sc Computer Science</SelectItem>
-                  <SelectItem value="B.Sc Information Technology">B.Sc Information Technology</SelectItem>
-                  <SelectItem value="B.Sc Mathematics">B.Sc Mathematics</SelectItem>
-                  <SelectItem value="B.Sc Physics">B.Sc Physics</SelectItem>
-                  <SelectItem value="B.Sc Chemistry">B.Sc Chemistry</SelectItem>
-                  <SelectItem value="B.Com General">B.Com General</SelectItem>
-                  <SelectItem value="B.Com Honours">B.Com Honours</SelectItem>
-                  <SelectItem value="BBA">BBA (Bachelor of Business Administration)</SelectItem>
-                  <SelectItem value="BCA">BCA (Bachelor of Computer Applications)</SelectItem>
-                  <SelectItem value="M.Tech Computer Science">M.Tech Computer Science</SelectItem>
-                  <SelectItem value="M.Tech Information Technology">M.Tech Information Technology</SelectItem>
-                  <SelectItem value="MBA">MBA (Master of Business Administration)</SelectItem>
-                  <SelectItem value="MCA">MCA (Master of Computer Applications)</SelectItem>
-                  <SelectItem value="M.Sc Computer Science">M.Sc Computer Science</SelectItem>
-                  <SelectItem value="Other">Other</SelectItem>
-                </SelectContent>
-              </Select>
+                placeholder="Select your course"
+                searchPlaceholder="Search courses (e.g., 'computer')..."
+                emptyText="No course found."
+              />
             </div>
 
             <div className="space-y-2">
