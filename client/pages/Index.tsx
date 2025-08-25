@@ -541,15 +541,40 @@ export default function Index() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <BookOpen className="h-5 w-5" />
-              How many subjects this semester?
+              Setup New Semester
             </CardTitle>
             <CardDescription>
-              Enter the total number of subjects you're taking this semester
+              Select which semester and enter the number of subjects
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="flex gap-4 items-end">
-              <div className="flex-1">
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="semester-select">Semester Number</Label>
+                <Select
+                  value={state.currentSemesterNumber.toString()}
+                  onValueChange={(value) => setState(prev => ({
+                    ...prev,
+                    currentSemesterNumber: parseInt(value)
+                  }))}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select semester" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Array.from({ length: 8 }, (_, i) => {
+                      const semesterNum = i + 1;
+                      const isCompleted = state.history.some(h => h.semester === `Semester ${semesterNum}`);
+                      return (
+                        <SelectItem key={semesterNum} value={semesterNum.toString()}>
+                          Semester {semesterNum} {isCompleted ? '(✓ Completed)' : ''}
+                        </SelectItem>
+                      );
+                    })}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
                 <Label htmlFor="subject-count">Number of Subjects</Label>
                 <Input
                   id="subject-count"
@@ -561,22 +586,25 @@ export default function Index() {
                     if (e.key === 'Enter') {
                       const count = parseInt((e.target as HTMLInputElement).value);
                       if (count > 0 && count <= 10) {
-                        initializeSubjects(count);
+                        initializeSubjects(count, state.currentSemesterNumber);
                       }
                     }
                   }}
                 />
               </div>
-              <Button onClick={() => {
+            </div>
+            <Button
+              onClick={() => {
                 const input = document.getElementById('subject-count') as HTMLInputElement;
                 const count = parseInt(input.value);
                 if (count > 0 && count <= 10) {
-                  initializeSubjects(count);
+                  initializeSubjects(count, state.currentSemesterNumber);
                 }
-              }}>
-                Setup Subjects
-              </Button>
-            </div>
+              }}
+              className="w-full"
+            >
+              Setup Semester {state.currentSemesterNumber} ({document.getElementById('subject-count')?.value || '0'} subjects)
+            </Button>
           </CardContent>
         </Card>
       ) : (
