@@ -488,6 +488,84 @@ export default function Index() {
         </CardContent>
       </Card>
 
+      {/* Semester Progress Overview */}
+      {state.history.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <BarChart3 className="h-5 w-5" />
+              Semester Progress Overview
+            </CardTitle>
+            <CardDescription>
+              Your academic progress across all completed semesters
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid gap-4">
+              {/* Semester breakdown */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                {Array.from({ length: 8 }, (_, i) => {
+                  const semesterNum = i + 1;
+                  const semesterData = state.history.find(h => h.semester === `Semester ${semesterNum}`);
+
+                  if (!semesterData) {
+                    return (
+                      <div key={semesterNum} className="p-4 border-2 border-dashed border-gray-200 rounded-lg text-center">
+                        <div className="text-gray-400 mb-2">
+                          <BookOpen className="h-6 w-6 mx-auto" />
+                        </div>
+                        <p className="text-sm font-medium text-gray-500">Semester {semesterNum}</p>
+                        <p className="text-xs text-gray-400">Not started</p>
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <div key={semesterNum} className="p-4 bg-gradient-to-br from-indigo-50 to-purple-50 border border-indigo-200 rounded-lg">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-sm font-medium text-indigo-700">Semester {semesterNum}</span>
+                        <CheckCircle className="h-4 w-4 text-green-500" />
+                      </div>
+                      <div className="space-y-1">
+                        <p className="text-lg font-bold text-indigo-900">{semesterData.cgpa.toFixed(2)} CGPA</p>
+                        <p className="text-sm text-indigo-600">{semesterData.percentage.toFixed(1)}%</p>
+                        <p className="text-xs text-indigo-500">{semesterData.subjects.length} subjects • {semesterData.totalCredits} credits</p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Overall progression */}
+              <div className="mt-6 p-4 bg-gray-50 rounded-lg">
+                <h4 className="font-medium mb-3">Academic Progression</h4>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="text-center">
+                    <p className="text-2xl font-bold text-green-600">
+                      {state.history.length > 0 ?
+                        (state.history.reduce((sum, h) => sum + h.cgpa, 0) / state.history.length).toFixed(2) :
+                        '0.00'
+                      }
+                    </p>
+                    <p className="text-sm text-muted-foreground">Overall CGPA</p>
+                  </div>
+                  <div className="text-center">
+                    <p className="text-2xl font-bold text-blue-600">{state.history.length}/8</p>
+                    <p className="text-sm text-muted-foreground">Semesters Completed</p>
+                  </div>
+                  <div className="text-center">
+                    <p className="text-2xl font-bold text-purple-600">
+                      {state.history.reduce((sum, h) => sum + h.totalCredits, 0)}
+                    </p>
+                    <p className="text-sm text-muted-foreground">Total Credits Earned</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Recent Activity */}
       {state.history.length > 0 && (
         <Card>
