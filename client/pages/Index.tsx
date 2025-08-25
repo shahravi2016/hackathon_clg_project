@@ -685,7 +685,7 @@ export default function Index() {
           <SidebarRail />
         </Sidebar>
 
-        <SidebarInset>
+        <SidebarInset className="md:ml-0">
           <header className="flex h-16 shrink-0 items-center gap-2 border-b bg-white/80 backdrop-blur-sm px-4">
             <SidebarTrigger className="-ml-1" />
             <div className="flex items-center gap-2">
@@ -697,7 +697,7 @@ export default function Index() {
             </div>
           </header>
 
-          <main className="flex-1 p-6">
+          <main className="flex-1 p-6 min-h-[calc(100vh-4rem)]">
             {state.currentView === 'calculator' && renderCalculatorView()}
             {state.currentView === 'history' && renderHistoryView()}
             {state.currentView === 'profile' && renderProfileView()}
