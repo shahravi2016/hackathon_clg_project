@@ -137,7 +137,7 @@ export default function Index() {
     }));
   }, [state.profile, state.history]);
 
-  const initializeSubjects = (count: number) => {
+  const initializeSubjects = (count: number, semesterNumber: number) => {
     const subjects: Subject[] = Array.from({ length: count }, (_, index) => ({
       id: `subject-${index + 1}`,
       name: '',
@@ -157,6 +157,7 @@ export default function Index() {
       ...prev,
       totalSubjects: count,
       subjects,
+      currentSemesterNumber: semesterNumber,
       currentView: 'setup',
       currentStep: 'subjects',
     }));
