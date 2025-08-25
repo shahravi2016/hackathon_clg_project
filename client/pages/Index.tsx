@@ -71,6 +71,7 @@ interface AppState {
   totalSubjects: number;
   subjects: Subject[];
   currentStep: 'subjects' | 'assessments' | 'completed';
+  currentSemesterNumber: number;
   history: SemesterData[];
   calculationProgress: number;
   isCalculating: boolean;
