@@ -122,12 +122,34 @@ export default function Index() {
     if (savedData) {
       try {
         const parsed = JSON.parse(savedData);
+
+        // If no profile semester is set, set it to the next available semester
+        if (!parsed.profile?.semester && parsed.history) {
+          const nextSemester = getNextAvailableSemesterFromHistory(parsed.history);
+          parsed.profile = {
+            ...parsed.profile,
+            semester: nextSemester > 8 ? 'Completed All Semesters' : `Semester ${nextSemester}`
+          };
+          parsed.currentSemesterNumber = nextSemester > 8 ? 8 : nextSemester;
+        }
+
         setState(prev => ({ ...prev, ...parsed }));
       } catch (error) {
         console.error('Error loading saved data:', error);
       }
     }
   }, []);
+
+  // Helper function to find next available semester from history
+  const getNextAvailableSemesterFromHistory = (history: SemesterData[]): number => {
+    for (let i = 1; i <= 8; i++) {
+      const isCompleted = history.some((h: SemesterData) => h.semester === `Semester ${i}`);
+      if (!isCompleted) {
+        return i;
+      }
+    }
+    return 9; // All semesters completed
+  };
 
   // Save data to localStorage whenever state changes
   useEffect(() => {
