@@ -250,19 +250,27 @@ export default function Index() {
       return semA - semB;
     });
 
-    // Find the next available semester after saving
-    const nextSemester = getNextAvailableSemester();
-    const isLastSemester = state.currentSemesterNumber >= 8;
+    // Find the next available semester after adding this one to history
+    let nextAvailableSemester = state.currentSemesterNumber + 1;
+    for (let i = nextAvailableSemester; i <= 8; i++) {
+      const isAlreadyCompleted = updatedHistory.some(h => h.semester === `Semester ${i}`);
+      if (!isAlreadyCompleted) {
+        nextAvailableSemester = i;
+        break;
+      }
+    }
+
+    const isLastSemester = nextAvailableSemester > 8;
 
     setState(prev => ({
       ...prev,
       history: updatedHistory,
       // Auto-increment to next semester if not the last one
-      currentSemesterNumber: isLastSemester ? 8 : nextSemester + 1,
+      currentSemesterNumber: isLastSemester ? 8 : nextAvailableSemester,
       // Update profile to reflect the next semester
       profile: {
         ...prev.profile,
-        semester: isLastSemester ? 'Completed All Semesters' : `Semester ${nextSemester + 1}`
+        semester: isLastSemester ? 'Completed All Semesters' : `Semester ${nextAvailableSemester}`
       },
       // Reset subjects for new semester setup
       subjects: [],
