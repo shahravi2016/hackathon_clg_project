@@ -298,6 +298,17 @@ export default function Index() {
     return Math.min(...state.history.map(entry => entry.cgpa));
   };
 
+  const getNextAvailableSemester = (): number => {
+    // Find the next semester that hasn't been completed yet
+    for (let i = 1; i <= 8; i++) {
+      const isCompleted = state.history.some(h => h.semester === `Semester ${i}`);
+      if (!isCompleted) {
+        return i;
+      }
+    }
+    return 8; // If all semesters are completed, stay at 8
+  };
+
   const stats = getSemesterStats();
 
   const sidebarItems = [
